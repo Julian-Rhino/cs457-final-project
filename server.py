@@ -381,7 +381,7 @@ def main():
                                         "STATE_UPDATE",
                                         {
                                             "board": board,
-                                            "active_player": player_name,
+                                            "active_player": None,
                                             "scores": scores,
                                         },
                                     )
@@ -423,7 +423,7 @@ def main():
                                         "STATE_UPDATE",
                                         {
                                             "board": board,
-                                            "active_player": player_name,
+                                            "active_player": None,
                                             "scores": scores,
                                         },
                                     )
