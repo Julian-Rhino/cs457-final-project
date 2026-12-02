@@ -60,7 +60,6 @@ def send_message(sock, msg_type, player_id, payload=None):
 
 
 def receive_message(sock, buffer):
-    # Keep reading until one complete JSON message has arrived.
     while "\n" not in buffer:
         data = sock.recv(1024)
 
@@ -80,7 +79,6 @@ def receive_message(sock, buffer):
 
 
 def display_board(board):
-    # Empty squares show their number so the player knows what to enter.
     cells = []
 
     for index, value in enumerate(board):
@@ -122,17 +120,12 @@ def get_move():
 def main():
     args = parse_arguments()
 
-    # Resolve the hostname before connecting to the server.
     try:
         server_ip = socket.gethostbyname(args.hostname)
     except socket.gaierror:
         print(
             f"[ERROR] Unable to resolve DNS hostname "
             f"'{args.hostname}'."
-        )
-        print(
-            "Please check your Cisco router DNS configuration "
-            "('ip dns server' / 'ip host') or verify domain spelling."
         )
         sys.exit(1)
 
@@ -175,7 +168,6 @@ def main():
     my_mark = None
     game_finished = False
 
-    # Process messages from the server until the game finishes.
     try:
         while not game_finished:
             message, buffer = receive_message(
@@ -259,6 +251,57 @@ def main():
                 else:
                     print("\nWaiting for the other player...")
 
+            elif msg_type == "PLAYER_STATUS":
+                status_player = payload.get("player")
+                status = payload.get("status")
+
+                if status == "TEMPORARILY_DISCONNECTED":
+                    print()
+                    print(
+                        f"{status_player} disconnected. "
+                        "Waiting for reconnection..."
+                    )
+
+            elif msg_type == "STATE_RESUME":
+                board = payload.get("board", [""] * 9)
+                scores = payload.get("scores", {})
+                active_player = payload.get("active_player")
+                x_player = payload.get("x_player")
+                o_player = payload.get("o_player")
+
+                if player_name == x_player:
+                    my_mark = "X"
+                elif player_name == o_player:
+                    my_mark = "O"
+
+                print()
+                print("Game resumed.")
+                print(f"You are Player {my_mark}.")
+
+                display_board(board)
+
+                print("Scores:")
+
+                for name, score in scores.items():
+                    print(f"  {name}: {score}")
+
+                if active_player == player_name:
+                    print("\nYour Turn")
+
+                    row, col = get_move()
+
+                    send_message(
+                        client_socket,
+                        "MOVE",
+                        player_name,
+                        {
+                            "row": row,
+                            "col": col,
+                        },
+                    )
+                else:
+                    print("\nWaiting for the other player...")
+
             elif msg_type == "ERROR":
                 code = payload.get("code", "ERROR")
                 text = payload.get(
@@ -268,24 +311,20 @@ def main():
 
                 print(f"\n[ERROR] {code}: {text}")
 
-                if code in {
-                    "INVALID_MOVE",
-                    "OUT_OF_TURN",
-                }:
-                    if code == "INVALID_MOVE":
-                        print("Try another move.")
+                if code == "INVALID_MOVE":
+                    print("Try another move.")
 
-                        row, col = get_move()
+                    row, col = get_move()
 
-                        send_message(
-                            client_socket,
-                            "MOVE",
-                            player_name,
-                            {
-                                "row": row,
-                                "col": col,
-                            },
-                        )
+                    send_message(
+                        client_socket,
+                        "MOVE",
+                        player_name,
+                        {
+                            "row": row,
+                            "col": col,
+                        },
+                    )
 
             elif msg_type == "GAME_OVER":
                 board = payload.get("board", [""] * 9)
