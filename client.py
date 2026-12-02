@@ -357,19 +357,7 @@ def main():
                 game_finished = True
 
     except KeyboardInterrupt:
-        print("\nDisconnecting from the server.")
-
-        try:
-            send_message(
-                client_socket,
-                "DISCONNECT",
-                player_name,
-                {
-                    "reason": "quit",
-                },
-            )
-        except OSError:
-            pass
+        print("\nConnection closed.")
 
     except (
         ConnectionResetError,
